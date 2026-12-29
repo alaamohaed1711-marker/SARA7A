@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SARA7A - رسائلي</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
+        body { background-color: #f5f4ff; }
+        nav { background: #fff; padding: 15px 6%; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; }
+        .logo { font-size: 28px; font-weight: bold; color: #63e0ff; text-decoration: none; }
+        .logout-btn { background: #ff5e5e; color: #fff; border: none; padding: 8px 18px; border-radius: 6px; cursor: pointer; }
+        .container { max-width: 700px; margin: 40px auto; padding: 0 20px; }
+        .profile-card { background: #fff; padding: 30px; border-radius: 16px; text-align: center; box-shadow: 0 5px 20px rgba(0,0,0,0.05); margin-bottom: 30px; }
+        .profile-card h2 { color: #222; margin-bottom: 10px; }
+        .link-box { background: #f5f9ff; border: 1px dashed #63acff; padding: 12px; border-radius: 8px; margin: 15px 0; direction: ltr; color: #258ee8; font-weight: bold; word-break: break-all; }
+        .copy-btn { background: #63acff; color: #fff; border: none; padding: 10px 25px; border-radius: 8px; cursor: pointer; font-size: 15px; }
+        .msg-card { background: #fff; padding: 20px; border-radius: 12px; margin-bottom: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.04); border-right: 4px solid #63acff; position: relative; }
+        .msg-text { color: #222; font-size: 17px; line-height: 1.6; margin-bottom: 10px; white-space: pre-wrap; }
+        .msg-footer { display: flex; justify-content: space-between; align-items: center; color: #888; font-size: 13px; }
+        .del-btn { background: none; border: none; color: #ff5e5e; cursor: pointer; font-size: 14px; }
+    </style>
+</head>
+<body>
+    <nav>
+        <a href="/index.html" class="logo">SARA7A</a>
+        <button class="logout-btn" onclick="logout()">تسجيل خروج</button>
+    </nav>
+
+    <div class="container">
+        <div class="profile-card">
+            <h2 id="welcome-user">أهلاً بك!</h2>
+            <p style="color: #777;">شارك الرابط ده مع أصحابك عشان يبعتولك رسائل مجهولة:</p>
+            <div class="link-box" id="share-link">...</div>
+            <button class="copy-btn" onclick="copyLink()">نسخ الرابط 📋</button>
+        </div>
+
+        <h3 style="margin-bottom: 15px; color: #222;">الرسائل الواردة (<span id="msg-count">0</span>)</h3>
+        <div id="messages-list"></div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        if (!token) window.location.href = '/auth.html';
+
+        async function loadDashboard() {
+            const res = await fetch('/api/my-messages', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (!res.ok) return logout();
+
+            const data = await res.json();
+            document.getElementById('welcome-user').innerText = `أهلاً يا ${data.user.name} 👋`;
+            const fullLink = `${window.location.origin}/u/${data.user.username}`;
+            document.getElementById('share-link').innerText = fullLink;
+            document.getElementById('msg-count').innerText = data.messages.length;
+
+            const list = document.getElementById('messages-list');
+            if (data.messages.length === 0) {
+                list.innerHTML = '<p style="text-align:center; color:#777; padding:30px;">لسه مفيش رسائل.. شارك رابطك دلوقتي!</p>';
+                return;
+            } 
+
+            list.innerHTML = data.messages.map(m => `
+                <div class="msg-card">
+                    <div class="msg-text">${m.content}</div>
+                    <div class="msg-footer">
+                        <span>${new Date(m.created_at).toLocaleString('ar-EG')}</span>
+                        <button class="del-btn" onclick="deleteMsg(${m.id})">حذف 🗑️</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function copyLink() {
+            const link = document.getElementById('share-link').innerText;
+            navigator.clipboard.writeText(link);
+            alert('تم نسخ الرابط بنجاح! ابعته لأصحابك.');
+        }
+
+        async function deleteMsg(id) {
+            if (!confirm('متأكد إنك عاوز تمسح الرسالة دي؟')) return;
+            await fetch(`/api/messages/${id}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            loadDashboard();
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.href = '/auth.html';
+        }
+
+        loadDashboard();
+    </script>
+</body>
+</html>
