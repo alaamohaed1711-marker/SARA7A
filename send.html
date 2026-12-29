@@ -13,58 +13,57 @@
         p { color: #777; margin-bottom: 20px; }
         textarea { width: 100%; height: 150px; padding: 15px; border: 1px solid #ddd; border-radius: 12px; font-size: 16px; resize: none; outline: none; margin-bottom: 15px; }
         textarea:focus { border-color: #63acff; }
-        button { width: 100%; background: #63acff; color: #fff; border: none; padding: 14px; border-radius: 8px; font-size: 17px; cursor: pointer; font-weight: bold; }
+        button { width: 100%; background: #63acff; color: #fff; border: none; padding: 14px; border-radius: 8px; font-size: 17px; cursor: pointer; font-weight: bold; margin-bottom: 10px; }
         button:hover { background: #4d99e0; }
+        .back-link { display: inline-block; margin-top: 10px; color: #63acff; text-decoration: none; font-size: 15px; }
         .status { margin-top: 15px; font-weight: bold; }
     </style>
 </head>
 <body>
     <div class="send-box">
-        <a href="/index.html" class="logo">SARA7A</a>
+        <a href="index.html" class="logo">SARA7A</a>
         <h2 id="target-name">جاري التحميل...</h2>
         <p>اكتب رأيك بكل صراحة.. هويتك هتفضل مجهولة تماماً 🤫</p>
 
         <textarea id="msg-content" placeholder="اكتب رسالتك هنا..."></textarea>
-        <button onclick="sendMessage()">إرسال بصراحة 💌</button>
+        <button id="send-btn" onclick="sendMessage()">إرسال بصراحة 💌</button>
         <div id="status-msg" class="status"></div>
+        <a href="dashboard.html" class="back-link">العودة لرسائلي ⬅️</a>
     </div>
 
     <script>
-        const username = window.location.pathname.split('/').pop();
+        const params = new URLSearchParams(window.location.search);
+        const username = params.get('u');
+        let users = JSON.parse(localStorage.getItem('sara7a_users') || '{}');
 
-        async function loadUser() {
-            const res = await fetch(`/api/user/${username}`); 
-            if (!res.ok) {
-                document.getElementById('target-name').innerText = 'عذراً، الرابط ده غير صحيح!';
-                document.querySelector('button').disabled = true;
-                return;
-            }
-            const user = await res.json();
-            document.getElementById('target-name').innerText = `أرسل رسالة إلى ${user.name}`;
+        if (!username || !users[username]) {
+            document.getElementById('target-name').innerText = 'عذراً، الرابط ده غير صحيح!';
+            document.getElementById('send-btn').disabled = true;
+        } else {
+            document.getElementById('target-name').innerText = `أرسل رسالة إلى ${users[username].name}`;
         }
 
-        async function sendMessage() {
-            const content = document.getElementById('msg-content').value;
+        function sendMessage() {
+            const content = document.getElementById('msg-content').value.trim();
             const statusDiv = document.getElementById('status-msg');
 
-            const res = await fetch(`/api/send/${username}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ content })
-            });
-
-            const data = await res.json();
-            if (!res.ok) {
+            if (!content) {
                 statusDiv.style.color = '#ff4d4d';
-                statusDiv.innerText = data.error;
-            } else {
-                statusDiv.style.color = '#28a745';
-                statusDiv.innerText = data.message;
-                document.getElementById('msg-content').value = '';
+                statusDiv.innerText = 'اكتب رسالتك الأول!';
+                return;
             }
-        }
 
-        loadUser();
+            users = JSON.parse(localStorage.getItem('sara7a_users') || '{}');
+            users[username].messages.unshift({
+                content: content,
+                date: new Date().toLocaleString('ar-EG')
+            });
+            localStorage.setItem('sara7a_users', JSON.stringify(users));
+
+            statusDiv.style.color = '#28a745';
+            statusDiv.innerText = 'تم إرسال رسالتك المجهولة بنجاح! 💌';
+            document.getElementById('msg-content').value = '';
+        }
     </script>
 </body>
 </html>
