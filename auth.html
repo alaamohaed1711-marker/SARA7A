@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SARA7A - تسجيل الدخول</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
+        body { background-color: #f5f4ff; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+        .auth-box { background: #fff; padding: 40px 30px; border-radius: 16px; box-shadow: 0 10px 25px rgba(99, 172, 255, 0.15); width: 100%; max-width: 420px; text-align: center; }
+        .logo { font-size: 32px; font-weight: bold; color: #63e0ff; margin-bottom: 10px; display: block; text-decoration: none; }
+        h2 { color: #222; margin-bottom: 25px; }
+        input { width: 100%; padding: 14px; margin-bottom: 15px; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; outline: none; }
+        input:focus { border-color: #63acff; }
+        button { width: 100%; background-color: #63acff; color: white; border: none; padding: 14px; border-radius: 8px; font-size: 16px; cursor: pointer; transition: 0.3s; font-weight: bold; }
+        button:hover { background-color: #4d99e0; }
+        .toggle-text { margin-top: 20px; color: #777; font-size: 15px; }
+        .toggle-text span { color: #63acff; cursor: pointer; font-weight: bold; }
+        .error { color: #ff4d4d; margin-bottom: 15px; font-size: 14px; }
+    </style>
+</head>
+<body>
+    <div class="auth-box">
+        <a href="/index.html" class="logo">SARA7A</a>
+        <h2 id="form-title">تسجيل الدخول</h2>
+        <div id="error-msg" class="error"></div>
+
+        <input type="text" id="name" placeholder="الاسم المعروض (مثال: علاء محمد)" style="display: none;">
+        <input type="text" id="username" placeholder="اسم المستخدم بالإنجليزي (مثال: alaa2026)">
+        <input type="password" id="password" placeholder="كلمة المرور">
+
+        <button onclick="submitAuth()" id="submit-btn">دخول</button>
+
+        <p class="toggle-text" id="toggle-area">
+            معندكش حساب؟ <span onclick="toggleMode()">أنشئ حساب جديد</span>
+        </p>
+    </div>
+
+    <script> 
+        let isLogin = true;
+
+        function toggleMode() {
+            isLogin = !isLogin;
+            document.getElementById('error-msg').innerText = '';
+            document.getElementById('name').style.display = isLogin ? 'none' : 'block';
+            document.getElementById('form-title').innerText = isLogin ? 'تسجيل الدخول' : 'إنشاء حساب جديد';
+            document.getElementById('submit-btn').innerText = isLogin ? 'دخول' : 'إنشاء الحساب';
+            document.getElementById('toggle-area').innerHTML = isLogin
+                ? 'معندكش حساب؟ <span onclick="toggleMode()">أنشئ حساب جديد</span>'
+                : 'عندك حساب بالفعل؟ <span onclick="toggleMode()">سجل دخول</span>';
+        }
+
+        async function submitAuth() {
+            const name = document.getElementById('name').value;
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const endpoint = isLogin ? '/api/login' : '/api/register';
+
+            const res = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, username, password })
+            });
+
+            const data = await res.json();
+            if (!res.ok) {
+                document.getElementById('error-msg').innerText = data.error;
+            } else {
+                localStorage.setItem('token', data.token);
+                window.location.href = '/dashboard.html';
+            }
+        }
+    </script>
+</body>
+</html>
